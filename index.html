@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mystic Type Quest — เปิดไพ่ดูธาตุนิสัยในตัวคุณ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@500;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg1:#0a0a2a; --bg2:#12103a; --bg3:#1c1650;
+  --gold:#e9c973; --gold-soft:#f6e6ab; --gold-deep:#b8912f; --gold-line:rgba(233,201,115,.5);
+  --purple:#6a4bc4; --purple-soft:#a586ee; --purple-btn:#5b3ea8;
+  --parch1:#f6ecc9; --parch2:#efdca6; --parch-ink:#4a3410;
+  --text:#eee7ff; --muted:#b3a6dc;
+  --red:#c85a6e; --amber:#d99a3f; --teal:#3aa79a;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Prompt',sans-serif;color:var(--text);
+  background:
+    radial-gradient(1000px 620px at 50% -8%, #35256e 0%, transparent 55%),
+    radial-gradient(760px 520px at 12% 108%, #241a5c 0%, transparent 60%),
+    linear-gradient(165deg, var(--bg1), var(--bg2) 48%, var(--bg3));
+  min-height:100vh;overflow-x:hidden;position:relative}
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0}
+.stars i{position:absolute;background:#fff;border-radius:50%;animation:tw 4s infinite ease-in-out}
+@keyframes tw{0%,100%{opacity:.12;transform:scale(.7)}50%{opacity:.95;transform:scale(1.25)}}
+
+/* ===== optional photo background (img/bg-room) — fades in only if the file exists ===== */
+.bg-photo{position:fixed;inset:0;z-index:0;background-size:cover;background-position:center top;
+  opacity:0;transition:opacity 1s ease;pointer-events:none}
+.bg-photo.on{opacity:.55}
+.bg-photo::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(10,10,42,.5),rgba(10,10,42,.8) 58%,rgba(10,10,42,.96))}
+
+/* ===== art image slots (image on top, SVG drawn behind as fallback) ===== */
+.art-slot{position:relative;display:inline-block;line-height:0}
+.art-slot img{display:block;max-width:100%;height:auto;position:relative;z-index:1}
+.char-img{width:300px;max-width:80vw;filter:drop-shadow(0 16px 30px rgba(0,0,0,.55))}
+.orb-img{width:290px;max-width:74vw;
+  animation:orbFloat 5.5s ease-in-out infinite, orbGlow 3.4s ease-in-out infinite}
+@keyframes orbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes orbGlow{
+  0%,100%{filter:drop-shadow(0 16px 30px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(150,110,255,.25))}
+  45%{filter:drop-shadow(0 16px 30px rgba(0,0,0,.55)) drop-shadow(0 0 28px rgba(185,145,255,.9)) drop-shadow(0 0 48px rgba(233,201,115,.4)) brightness(1.13)}
+}
+.logo-slot{margin:2px auto 0}
+.logo-img{width:300px;max-width:78vw;filter:drop-shadow(0 3px 16px rgba(233,201,115,.4))}
+.load-card{margin:0 auto 6px;animation:floaty 6s ease-in-out infinite}
+.load-card .art-slot img,.load-card-img{width:230px;max-width:66vw}
+
+.app{position:relative;z-index:2;max-width:460px;margin:0 auto;min-height:100vh;
+  display:flex;flex-direction:column;padding:22px 20px 40px}
+.deco-font{font-family:'Cinzel Decorative',serif}
+.serif{font-family:'Cinzel',serif;letter-spacing:.5px}
+
+/* screens */
+.screen{display:none;flex:1;flex-direction:column;animation:fade .5s ease both}
+.screen.active{display:flex}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+
+/* ===== top bar ===== */
+.topbar{display:flex;align-items:center;justify-content:space-between;min-height:34px}
+.icon-btn{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--gold-line);
+  background:rgba(233,201,115,.08);color:var(--gold-soft);display:grid;place-items:center;
+  font-size:18px;cursor:pointer;transition:.2s}
+.icon-btn:hover{background:rgba(233,201,115,.18)}
+
+/* ===== ornate banner ===== */
+.banner{position:relative;text-align:center;padding:9px 34px;margin:0 auto;
+  font-family:'Cinzel',serif;font-weight:700;font-size:17px;color:var(--gold-soft);letter-spacing:1px;
+  background:linear-gradient(180deg,rgba(40,30,86,.9),rgba(24,18,60,.9));
+  border:1.5px solid var(--gold-line);border-radius:14px;
+  box-shadow:0 6px 20px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06)}
+.banner::before,.banner::after{content:"✦";position:absolute;top:50%;transform:translateY(-50%);color:var(--gold);opacity:.85;font-size:12px}
+.banner::before{left:12px}.banner::after{right:12px}
+
+/* ===== buttons ===== */
+.btn{font-family:'Prompt',sans-serif;font-weight:600;font-size:17px;cursor:pointer;border:none;
+  border-radius:16px;padding:15px 20px;color:#fdf3d6;width:100%;
+  background:linear-gradient(180deg,#6f4fc0,#4a3192);
+  border:1.5px solid rgba(233,201,115,.6);
+  box-shadow:0 8px 22px rgba(60,40,120,.5), inset 0 1px 0 rgba(255,255,255,.18);
+  transition:transform .15s,box-shadow .2s;letter-spacing:.3px}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 30px rgba(90,60,170,.6)}
+.btn:active{transform:translateY(0)}
+.btn.gold{background:linear-gradient(180deg,var(--gold-soft),var(--gold-deep));color:#3a2a08;border-color:rgba(255,255,255,.4)}
+.btn.ghost{background:rgba(40,30,86,.6);color:var(--gold-soft)}
+.btn-row{display:flex;gap:10px}
+.btn-row .btn{padding:13px 12px;font-size:14px}
+
+/* ===== WELCOME ===== */
+.welcome{align-items:center;justify-content:center;text-align:center;gap:6px}
+.logo{margin:6px 0 2px}
+.logo .l1,.logo .l2,.logo .l3{display:block;font-family:'Cinzel Decorative',serif;font-weight:900;line-height:.98;
+  background:linear-gradient(180deg,#fff,var(--gold) 130%);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 10px rgba(233,201,115,.35))}
+.logo .l1{font-size:46px}.logo .l2{font-size:46px;color:var(--purple-soft);
+  background:linear-gradient(180deg,#cbb4ff,#8a6be0);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.logo .l3{font-size:46px}
+.ribbon{display:inline-block;margin-top:10px;font-size:14px;color:var(--parch-ink);font-weight:500;
+  background:linear-gradient(180deg,var(--parch1),var(--parch2));padding:6px 22px;border-radius:8px;
+  box-shadow:0 4px 12px rgba(0,0,0,.35);position:relative}
+.subtle{font-size:13px;color:var(--muted);margin-top:14px}
+
+/* crystal ball scene (SVG) */
+.scene{margin:14px 0 8px;filter:drop-shadow(0 14px 26px rgba(0,0,0,.5))}
+.orb-glow{animation:floaty 6s ease-in-out infinite}
+
+/* ===== STORY / LOADING (mascot) ===== */
+.story{align-items:center;justify-content:center;text-align:center;gap:2px}
+.bubble{position:relative;max-width:340px;margin:0 auto;padding:20px 22px 18px;
+  background:linear-gradient(180deg,var(--parch1),var(--parch2));color:var(--parch-ink);
+  border-radius:22px;box-shadow:0 12px 30px rgba(0,0,0,.4);border:2px solid #d8c078}
+.bubble h2{font-family:'Prompt';font-weight:700;font-size:20px;line-height:1.35;color:#5a3d0e}
+.bubble h2 b{color:#7a4bd0}
+.bubble p{font-size:13.5px;line-height:1.55;margin-top:10px;color:#6a5220;font-weight:400}
+.bubble::after{content:"";position:absolute;bottom:-14px;left:50%;transform:translateX(-50%);
+  border:14px solid transparent;border-top-color:var(--parch2);border-bottom:0}
+.mascot{margin:8px auto 2px;animation:floaty 6s ease-in-out infinite}
+.reveal-txt{font-size:15.5px;color:#5a3d0e;font-weight:500;line-height:1.5}
+.reveal-txt b{color:#7a4bd0;font-weight:700}
+.spin-ring{animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-dots{margin-top:16px;font-size:22px;letter-spacing:4px;color:var(--gold)}
+.loading-dots span{animation:blink 1.2s infinite}
+.loading-dots span:nth-child(2){animation-delay:.2s}
+.loading-dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,100%{opacity:.25}50%{opacity:1}}
+
+/* ===== QUIZ ===== */
+.quiz-top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.quiz-top .banner{flex:1;font-size:15px;padding:8px 30px}
+.pbar{height:5px;border-radius:999px;background:rgba(255,255,255,.1);margin:2px 0 16px;overflow:hidden}
+.pbar .fill{height:100%;background:linear-gradient(90deg,var(--purple-soft),var(--gold));border-radius:999px;transition:width .4s}
+
+.tarot{width:200px;margin:2px auto 14px;animation:fade .5s ease both}
+.q-text{text-align:center;font-size:18px;font-weight:500;line-height:1.45;max-width:360px;margin:0 auto 18px;min-height:52px}
+.likert{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.lk{position:relative;cursor:pointer;border-radius:14px;padding:12px 4px 10px;text-align:center;
+  border:1.5px solid rgba(255,255,255,.14);transition:transform .15s,box-shadow .2s,border-color .2s;
+  display:flex;flex-direction:column;align-items:center;gap:7px;min-height:112px;justify-content:flex-start}
+.lk .ic{width:34px;height:34px}
+.lk .lbl{font-size:11px;line-height:1.25;color:#f0e9ff;font-weight:400}
+.lk:hover{transform:translateY(-4px)}
+.lk.c-sd{background:linear-gradient(180deg,rgba(200,90,110,.32),rgba(120,40,60,.28));border-color:rgba(200,90,110,.55)}
+.lk.c-d {background:linear-gradient(180deg,rgba(217,154,63,.3),rgba(140,90,30,.26));border-color:rgba(217,154,63,.55)}
+.lk.c-a {background:linear-gradient(180deg,rgba(58,167,154,.3),rgba(24,90,84,.26));border-color:rgba(58,167,154,.55)}
+.lk.c-sa{background:linear-gradient(180deg,rgba(139,107,224,.34),rgba(70,48,140,.3));border-color:rgba(165,134,238,.6)}
+.lk:hover{box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.lk.pick{transform:translateY(-4px) scale(1.04);box-shadow:0 0 26px rgba(233,201,115,.5);border-color:var(--gold)}
+
+/* ===== RESULT ===== */
+.result{gap:2px}
+.res-head{text-align:center;margin-top:4px}
+.res-head .pre{font-size:14px;color:var(--gold-soft);font-weight:500}
+.res-head .big{font-family:'Cinzel Decorative',serif;font-weight:900;font-size:clamp(30px,9vw,42px);letter-spacing:1px;
+  background:linear-gradient(180deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;line-height:1.05;margin:2px 0}
+.res-head .code{font-family:'Cinzel',serif;letter-spacing:5px;color:var(--purple-soft);font-size:14px}
+.res-head .thname{font-size:16px;color:var(--gold-soft);font-weight:600;margin-top:2px}
+.res-desc{text-align:center;font-size:15px;line-height:1.7;color:#e9e2ff;font-weight:400;margin:14px auto 6px;max-width:430px;text-wrap:balance}
+
+.fan{position:relative;height:160px;margin:26px auto 6px;width:300px}
+.fan .fc{position:absolute;left:50%;top:6px;width:82px;margin-left:-41px;transform-origin:bottom center;
+  filter:drop-shadow(0 8px 16px rgba(0,0,0,.5))}
+.fan .fc.p0{transform:rotate(-22deg) translateX(-58px) translateY(10px)}
+.fan .fc.p1{transform:rotate(-8deg) translateX(-20px)}
+.fan .fc.p2{transform:rotate(8deg) translateX(20px)}
+.fan .fc.p3{transform:rotate(22deg) translateX(58px) translateY(10px)}
+.fan .fc.hi{transform:rotate(0) translateY(-8px) scale(1.1);z-index:3}
+
+/* hero character card (full self-contained art shown directly) */
+.result-hero{margin:16px auto 8px;text-align:center;line-height:0}
+.result-hero img{width:250px;max-width:72vw;
+  animation:heroFloat 5s ease-in-out infinite, heroGlow 3.6s ease-in-out infinite}
+@keyframes heroFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes heroGlow{
+  0%,100%{filter:drop-shadow(0 16px 30px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(150,110,255,.2))}
+  50%{filter:drop-shadow(0 16px 30px rgba(0,0,0,.55)) drop-shadow(0 0 26px rgba(185,145,255,.8)) drop-shadow(0 0 46px rgba(233,201,115,.35))}
+}
+
+.bars{margin:12px auto 4px;max-width:400px;width:100%}
+.brow{display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:10px;margin:11px 0}
+.brow .bi{font-size:18px;text-align:center}
+.brow .btrack{height:17px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden;position:relative}
+.brow .bfill{position:absolute;inset:0 auto 0 0;border-radius:999px;transition:width 1.1s cubic-bezier(.2,.8,.2,1);width:0}
+.brow .bpct{font-weight:600;font-size:14px;color:var(--gold-soft);min-width:40px;text-align:right}
+.brow .blbl{position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:12px;color:#fff;
+  text-shadow:0 1px 2px rgba(0,0,0,.55);white-space:nowrap;font-weight:600}
+
+.full{max-height:0;overflow:hidden;transition:max-height .5s ease;
+  background:rgba(20,14,50,.6);border-radius:16px;border:1px solid var(--gold-line);margin-top:6px}
+.full.open{max-height:760px}
+.full .inner{padding:16px 18px}
+.traits{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:2px 0 10px}
+.trait{font-size:12.5px;padding:6px 14px;border-radius:999px;color:var(--gold-soft);
+  background:rgba(233,201,115,.1);border:1px solid rgba(233,201,115,.3)}
+.fortune{border-top:1px dashed var(--gold-line);padding-top:12px;margin-top:8px}
+.fortune .lbl{font-family:'Prompt';font-weight:600;letter-spacing:.3px;font-size:12.5px;color:var(--gold-soft)}
+.fortune .txt{font-size:14.5px;color:#f2ecff;font-style:italic;font-weight:400;line-height:1.65;margin-top:7px;text-wrap:pretty}
+.career{border-top:1px dashed var(--gold-line);padding-top:12px;margin-top:12px}
+.career .lbl{font-family:'Prompt';font-weight:600;letter-spacing:.3px;font-size:12.5px;color:var(--gold-soft)}
+.career .ctxt{font-size:14px;color:#ece5ff;font-weight:400;line-height:1.7;margin-top:7px;text-wrap:pretty}
+.res-actions{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);opacity:0;
+  background:rgba(20,14,50,.96);border:1px solid var(--gold-line);color:var(--gold-soft);
+  padding:11px 20px;border-radius:999px;font-size:13.5px;transition:.3s;z-index:60;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.footer{text-align:center;font-size:11px;color:rgba(179,166,220,.5);margin-top:16px;font-weight:300}
+</style>
+</head>
+<body>
+<div class="bg-photo" id="bgPhoto"></div>
+<div class="stars" id="stars"></div>
+
+<div class="app">
+
+  <!-- ============ 1. WELCOME ============ -->
+  <section class="screen active welcome" id="s-welcome">
+    <div class="logo-slot" id="logoSlot"></div>
+    <div class="logo" id="logoText">
+      <span class="l1 deco-font">Mystic</span>
+      <span class="l2 deco-font">Type</span>
+      <span class="l3 deco-font">Quest</span>
+    </div>
+    <div class="ribbon">เปิดไพ่ดูธาตุนิสัยในตัวคุณ</div>
+    <div class="scene" id="orbScene"></div>
+    <button class="btn gold" onclick="APP.go('s-story')">🔮 เริ่มเปิดไพ่</button>
+    <div class="subtle">ค้นพบพลังในตัวคุณ · อิงหลัก MBTI 16 แบบ</div>
+  </section>
+
+  <!-- ============ 2. STORY ============ -->
+  <section class="screen story" id="s-story">
+    <div class="bubble">
+      <h2><b>ไพ่เวทมนตร์</b> จะเผยพลังนิสัยเด่นในตัวคุณ</h2>
+      <p>ตอบตามความเป็นตัวเอง ไม่มีถูกหรือผิด<br>ให้ไพ่ช่วยบอกตัวตนที่แท้จริงของคุณ</p>
+    </div>
+    <div class="mascot" id="mascotPoint"></div>
+    <button class="btn gold" onclick="APP.start()">✦ เริ่มคำทำนาย ✦</button>
+  </section>
+
+  <!-- ============ 3. QUIZ ============ -->
+  <section class="screen" id="s-quiz">
+    <div class="quiz-top">
+      <div class="icon-btn" onclick="APP.back()">‹</div>
+      <div class="banner" id="qCounter">ไพ่ใบที่ 1 / 12</div>
+      <div style="width:38px"></div>
+    </div>
+    <div class="pbar"><div class="fill" id="pbar"></div></div>
+    <div id="tarotSlot" class="tarot"></div>
+    <div class="q-text" id="qText"></div>
+    <div class="likert" id="likert"></div>
+    <div class="footer">แตะการ์ดที่ตรงกับตัวคุณที่สุด</div>
+  </section>
+
+  <!-- ============ 4. LOADING / REVEAL ============ -->
+  <section class="screen story" id="s-loading">
+    <div class="load-card" id="loadCard"></div>
+    <div class="mascot" id="mascotHappy"></div>
+    <div class="bubble" style="margin-top:14px">
+      <div class="reveal-txt" id="revealTxt">ไพ่กำลังเผยตัวตนในตัวคุณ…</div>
+    </div>
+    <div class="loading-dots"><span>✦</span><span>✦</span><span>✦</span></div>
+  </section>
+
+  <!-- ============ 5. RESULT ============ -->
+  <section class="screen result" id="s-result">
+    <div class="topbar">
+      <div class="icon-btn" onclick="APP.reset()">⌂</div>
+      <div class="banner" style="font-size:14px;padding:7px 26px">ผลคำทำนาย</div>
+      <div style="width:38px"></div>
+    </div>
+    <div class="res-head" id="resHead"></div>
+    <div class="fan" id="resFan"></div>
+    <p class="res-desc" id="resDesc"></p>
+    <div class="bars" id="resBars"></div>
+    <div class="full" id="fullPanel"><div class="inner" id="fullInner"></div></div>
+    <div class="res-actions">
+      <button class="btn ghost" onclick="APP.toggleFull()" id="fullBtn">📜 ดูคำทำนายแบบเต็ม</button>
+      <div class="btn-row">
+        <button class="btn gold" onclick="APP.share()">↗ แชร์ผลลัพธ์</button>
+        <button class="btn" onclick="APP.reset()">↻ เล่นใหม่</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==================== SVG ART (placeholders) ==================== */
+const SVG = {};
+SVG.orb = `<svg width="220" height="200" viewBox="0 0 220 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="og" cx="42%" cy="36%" r="65%">
+      <stop offset="0%" stop-color="#c9b3ff"/><stop offset="45%" stop-color="#7a54c8"/>
+      <stop offset="100%" stop-color="#2a1a5c"/></radialGradient>
+    <radialGradient id="ogl" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#a586ee" stop-opacity=".8"/><stop offset="100%" stop-color="#a586ee" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse class="orb-glow" cx="110" cy="96" rx="98" ry="92" fill="url(#ogl)"/>
+  <!-- stand -->
+  <path d="M70 168 Q110 150 150 168 L158 182 Q110 172 62 182 Z" fill="#3a2a66" stroke="#e9c973" stroke-width="1.5"/>
+  <ellipse cx="110" cy="182" rx="52" ry="9" fill="#241a52" stroke="#e9c973" stroke-width="1.2"/>
+  <!-- ball -->
+  <circle cx="110" cy="94" r="64" fill="url(#og)" stroke="#e9c973" stroke-width="2"/>
+  <circle cx="110" cy="94" r="64" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="6"/>
+  <ellipse cx="88" cy="72" rx="20" ry="12" fill="#fff" opacity=".28"/>
+  <!-- inner eye -->
+  <path d="M90 96 Q110 82 130 96 Q110 110 90 96 Z" fill="#fbe7b0"/>
+  <circle cx="110" cy="96" r="6" fill="#5b3ea8"/>
+  <g fill="#fbe7b0">
+    <path d="M110 60 l2 6 6 2 -6 2 -2 6 -2-6 -6-2 6-2z"/>
+    <path d="M138 108 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5-4 -4-1.5 4-1.5z"/>
+  </g>
+  <!-- candles -->
+  <g>
+    <rect x="26" y="150" width="9" height="30" rx="3" fill="#efe0b0"/>
+    <path d="M30.5 138 q5 6 0 12 q-5-6 0-12z" fill="#ffb64d"/><circle cx="30.5" cy="146" r="2.4" fill="#fff3c4"/>
+    <rect x="186" y="150" width="9" height="30" rx="3" fill="#efe0b0"/>
+    <path d="M190.5 138 q5 6 0 12 q-5-6 0-12z" fill="#ffb64d"/><circle cx="190.5" cy="146" r="2.4" fill="#fff3c4"/>
+  </g>
+  <!-- crystal -->
+  <path d="M164 158 l7-18 7 18 -7 6z" fill="#b48cf0" stroke="#e9c973" stroke-width="1"/>
+</svg>`;
+
+// cute chibi witch + black cat (flat vector placeholder)
+SVG.witch = (mood)=>{ const mouth = mood==='happy'
+    ? `<path d="M96 96 q10 10 20 0" fill="none" stroke="#7a4b2a" stroke-width="2.4" stroke-linecap="round"/>`
+    : `<path d="M99 95 q7 8 14 0" fill="none" stroke="#7a4b2a" stroke-width="2.4" stroke-linecap="round"/><path d="M96 92 q2-3 6-1" stroke="#c86" stroke-width="1.5" fill="none"/>`;
+  return `<svg width="230" height="200" viewBox="0 0 230 200" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="rob" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a2f8f"/><stop offset="1" stop-color="#2a1a5c"/></linearGradient>
+  <linearGradient id="hat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a48c0"/><stop offset="1" stop-color="#3a2478"/></linearGradient></defs>
+  <!-- wand + sparkle (pointing) -->
+  ${mood!=='happy'?`<line x1="150" y1="120" x2="196" y2="66" stroke="#c9a24a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M198 58 l3 8 8 3 -8 3 -3 8 -3-8 -8-3 8-3z" fill="#ffe38a"/>
+    <circle cx="182" cy="80" r="2" fill="#ffe38a"/><circle cx="206" cy="74" r="1.6" fill="#ffe38a"/>`:''}
+  <!-- robe -->
+  <path d="M74 196 Q78 132 105 128 Q132 132 136 196 Z" fill="url(#rob)" stroke="#e9c973" stroke-width="1.4"/>
+  <path d="M105 130 L105 196" stroke="#e9c973" stroke-width="1" opacity=".5"/>
+  <circle cx="105" cy="150" r="2.4" fill="#e9c973"/><circle cx="105" cy="166" r="2.4" fill="#e9c973"/>
+  <!-- hands -->
+  <circle cx="80" cy="150" r="9" fill="#f6dcc2"/>${mood!=='happy'?`<circle cx="150" cy="120" r="9" fill="#f6dcc2"/>`:`<circle cx="130" cy="150" r="9" fill="#f6dcc2"/>`}
+  <!-- hair back -->
+  <path d="M70 92 Q64 150 84 168 Q80 120 92 100 Z" fill="#6b4326"/>
+  <path d="M140 92 Q148 150 128 168 Q132 120 118 100 Z" fill="#6b4326"/>
+  <!-- face -->
+  <circle cx="105" cy="86" r="30" fill="#fbe6cf"/>
+  <!-- hair front -->
+  <path d="M76 84 Q80 54 105 52 Q130 54 134 84 Q120 66 105 66 Q90 66 76 84 Z" fill="#7a4d2c"/>
+  <!-- eyes -->
+  <ellipse cx="94" cy="86" rx="5.5" ry="7" fill="#3a2416"/><circle cx="96" cy="83" r="2" fill="#fff"/>
+  <ellipse cx="116" cy="86" rx="5.5" ry="7" fill="#3a2416"/><circle cx="118" cy="83" r="2" fill="#fff"/>
+  <!-- cheeks -->
+  <circle cx="86" cy="96" r="4" fill="#f3b6a6" opacity=".7"/><circle cx="124" cy="96" r="4" fill="#f3b6a6" opacity=".7"/>
+  ${mouth}
+  <!-- hat -->
+  <ellipse cx="105" cy="62" rx="46" ry="12" fill="url(#hat)" stroke="#e9c973" stroke-width="1.2"/>
+  <path d="M78 60 Q96 6 118 14 Q126 40 132 60 Q110 52 78 60 Z" fill="url(#hat)" stroke="#e9c973" stroke-width="1.2"/>
+  <path d="M112 22 a7 7 0 1 0 6 10 a9 9 0 1 1 -6 -10z" fill="#ffe38a"/>
+  <path d="M96 44 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5-4 -4-1.5 4-1.5z" fill="#ffe38a"/>
+  <!-- black cat -->
+  <g transform="translate(150,150)">
+    <ellipse cx="14" cy="30" rx="24" ry="18" fill="#1c1630" stroke="#3a2f5c" stroke-width="1"/>
+    <path d="M2 4 Q10 24 20 20 Q30 24 34 6 Q34 -4 26 2 Q14 8 10 2 Q4 -2 2 4Z" fill="#1c1630"/>
+    <path d="M4 6 l-2-12 10 6z" fill="#1c1630"/><path d="M30 6 l4-12 -10 8z" fill="#1c1630"/>
+    <path d="M6 -6 l-1-6 5 4z" fill="#5b4a8a"/><path d="M28 -6 l3-6 -6 5z" fill="#5b4a8a"/>
+    <ellipse cx="11" cy="8" rx="3.4" ry="4.4" fill="#ffe38a"/><ellipse cx="24" cy="8" rx="3.4" ry="4.4" fill="#ffe38a"/>
+    <circle cx="11" cy="9" r="1.4" fill="#1c1630"/><circle cx="24" cy="9" r="1.4" fill="#1c1630"/>
+    <path d="M17 15 l-3 3 3 1 3-1z" fill="#f3b6a6"/>
+    <circle cx="17" cy="28" r="4" fill="none" stroke="#e9c973" stroke-width="1.4"/>
+    <path d="M17 28 l0 4 2-2 -4 0 2 2z" fill="#e9c973"/>
+  </g>
+</svg>`;};
+
+// tarot card frame with a motif
+function tarotCard(name, motif, accent, w, art){
+  w = w||200; const h = Math.round(w*1.5);
+  const uid = name.replace(/\W/g,'')+w;
+  const hasArt = art && CARD_ART.has(art);
+  // illustration fits fully inside the frame (meet = no crop); falls back to the SVG motif
+  const artLayer = hasArt
+    ? `<image href="${art}" xlink:href="${art}" x="14" y="16" width="172" height="224"
+        preserveAspectRatio="xMidYMid meet"/>`
+    : `<g transform="translate(100,128)">${motif(accent)}</g>`;
+  return `<svg width="${w}" height="${h}" viewBox="0 0 200 300" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <defs><linearGradient id="tcg${uid}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1a1440"/><stop offset="1" stop-color="#0e0a2e"/></linearGradient></defs>
+    <rect x="3" y="3" width="194" height="294" rx="16" fill="url(#tcg${uid})" stroke="#e9c973" stroke-width="2.5"/>
+    ${artLayer}
+    <rect x="12" y="12" width="176" height="276" rx="10" fill="none" stroke="#e9c973" stroke-opacity=".45" stroke-width="1.2"/>
+    ${name?`<rect x="34" y="248" width="132" height="26" rx="6" fill="#0e0a2e" opacity=".72"/>
+    <text x="100" y="266" text-anchor="middle" font-family="Cinzel, serif" font-weight="700" font-size="15" letter-spacing="1.5" fill="#f6e6ab">${name}</text>`:''}
+    <g fill="#e9c973"><path d="M100 34 l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></g>
+  </svg>`;
+}
+// motifs (centered at 0,0)
+const MOTIF = {
+  flame:a=>`<path d="M0 -46 Q22 -18 14 8 Q30 -6 24 22 A26 26 0 1 1 -24 22 Q-22 -8 -8 -14 Q-14 -30 0 -46Z" fill="${a}" stroke="#ffd98a" stroke-width="2"/><path d="M0 -6 Q10 6 4 22 A12 12 0 1 1 -8 14 Q-6 2 0 -6Z" fill="#ffe7ad"/>`,
+  moon:a=>`<path d="M18 -44 A46 46 0 1 0 18 44 A36 36 0 1 1 18 -44Z" fill="${a}" stroke="#ffe7ad" stroke-width="2"/><circle cx="-6" cy="-14" r="2" fill="#fff"/><circle cx="2" cy="16" r="1.6" fill="#fff"/>`,
+  compass:a=>`<circle cx="0" cy="8" r="6" fill="none" stroke="#9db4d8" stroke-width="1"/><path d="M0 -50 L10 8 L0 2 L-10 8Z" fill="${a}" stroke="#ffe7ad" stroke-width="1.5"/><path d="M0 50 L10 -8 L0 -2 L-10 -8Z" fill="#2d4266" stroke="#9db4d8" stroke-width="1"/><path d="M-46 26 q20 -14 46 -8 q26 -6 46 8 l0 22 -92 0z" fill="#20325a" opacity=".8"/><circle cx="0" cy="8" r="3" fill="#ffe7ad"/>`,
+  key:a=>`<circle cx="0" cy="-24" r="16" fill="none" stroke="${a}" stroke-width="6"/><circle cx="0" cy="-24" r="6" fill="#0e0a2e"/><rect x="-4" y="-8" width="8" height="52" fill="${a}"/><rect x="4" y="26" width="14" height="7" fill="${a}"/><rect x="4" y="38" width="10" height="7" fill="${a}"/>`,
+  scales:a=>`<rect x="-3" y="-46" width="6" height="80" fill="${a}"/><circle cx="0" cy="-46" r="5" fill="#ffe7ad"/><line x1="-42" y1="-34" x2="42" y2="-34" stroke="${a}" stroke-width="4"/><path d="M-42 -34 l-14 26 28 0z" fill="none" stroke="${a}" stroke-width="3"/><path d="M42 -34 l-14 26 28 0z" fill="none" stroke="${a}" stroke-width="3"/><rect x="-20" y="34" width="40" height="7" rx="3" fill="${a}"/>`,
+  heart:a=>`<path d="M0 44 C-40 14 -40 -26 -14 -30 Q0 -32 0 -14 Q0 -32 14 -30 C40 -26 40 14 0 44Z" fill="${a}" stroke="#ffd0dc" stroke-width="2"/><path d="M-6 -8 Q-14 -14 -8 -20" stroke="#fff" stroke-width="2" fill="none" opacity=".6"/>`,
+  map:a=>`<path d="M-40 -34 L-13 -26 L13 -34 L40 -26 L40 40 L13 32 L-13 40 L-40 32Z" fill="#20325a" stroke="${a}" stroke-width="2"/><path d="M-13 -26 L-13 40 M13 -34 L13 32" stroke="${a}" stroke-width="1.4" opacity=".7"/><path d="M-30 8 q14 -10 26 0 q14 10 28 -4" stroke="#ffe7ad" stroke-width="2" fill="none" stroke-dasharray="4 4"/><circle cx="24" cy="4" r="4" fill="#ffe7ad"/>`,
+  leaf:a=>`<path d="M0 46 Q-46 6 -6 -40 Q10 -20 8 8 Q26 -8 34 14 Q10 30 0 46Z" fill="${a}" stroke="#d6f0c9" stroke-width="2"/><path d="M0 40 Q-8 6 -4 -28" stroke="#0e0a2e" stroke-width="1.6" fill="none" opacity=".5"/>`,
+};
+// Likert answer icons
+const LKIC = {
+  sd:`<svg viewBox="0 0 40 40" width="34" height="34"><path d="M8 20 q-2-8 8-8 q4-8 12-4 q8 0 6 8 q6 2 2 8 z" fill="#f0c9d0" stroke="#c85a6e" stroke-width="1.5"/><path d="M13 26 q7-5 14 0" stroke="#c85a6e" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M12 30 l-2 5 M20 31 l-1 5 M28 30 l2 5" stroke="#8fb4e0" stroke-width="2" stroke-linecap="round"/></svg>`,
+  d:`<svg viewBox="0 0 40 40" width="34" height="34"><path d="M8 22 q-2-8 8-8 q4-8 12-4 q8 0 6 8 q6 2 2 8 z" fill="#f3dca8" stroke="#d99a3f" stroke-width="1.5"/><path d="M14 26 q6-3 12 0" stroke="#b97e2a" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`,
+  a:`<svg viewBox="0 0 40 40" width="34" height="34"><path d="M20 6 l4 10 11 1 -8 7 3 11 -10-6 -10 6 3-11 -8-7 11-1z" fill="#bfeee6" stroke="#3aa79a" stroke-width="1.5"/></svg>`,
+  sa:`<svg viewBox="0 0 40 40" width="34" height="34"><path d="M20 3 l4.5 11 12 1 -9 8 3 12 -10.5-6.5 -10.5 6.5 3-12 -9-8 12-1z" fill="#d9c9ff" stroke="#8b6be0" stroke-width="1.5"/><circle cx="30" cy="10" r="1.6" fill="#fff"/><circle cx="10" cy="28" r="1.4" fill="#fff"/></svg>`,
+};
+
+/* ==================== DATA ==================== */
+// pole cards (archetype ที่คำถามนั้นวัด)
+const POLECARD = {
+  E:{name:'THE FLAME',   motif:MOTIF.flame,   c:'#e06a4a', art:'img/card-flame.png'},
+  I:{name:'THE MOON',    motif:MOTIF.moon,    c:'#5b6fd0', art:'img/card-moon.png'},
+  S:{name:'THE KEEPER',  motif:MOTIF.key,     c:'#d9a94a', art:'img/card-key.png'},
+  N:{name:'THE EXPLORER',motif:MOTIF.compass, c:'#4a86b8', art:'img/card-compass.png'},
+  T:{name:'THE BLADE',   motif:MOTIF.scales,  c:'#7f9cc0', art:'img/card-scales.png'},
+  F:{name:'THE HEART',   motif:MOTIF.heart,   c:'#d05a78', art:'img/card-heart.png'},
+  J:{name:'THE MAP',     motif:MOTIF.map,     c:'#5aa06a', art:'img/card-map.png'},
+  P:{name:'THE BREEZE',  motif:MOTIF.leaf,    c:'#9a7be0', art:'img/card-leaf.png'},
+};
+const OPP = {E:'I',I:'E',S:'N',N:'S',T:'F',F:'T',J:'P',P:'J'};
+const CARD_ART = new Set(); // holds card-art paths confirmed to exist (filled on startup)
+
+// 12 statements · 3 ต่อแกน · pole = ขั้วที่ "เห็นด้วย" สนับสนุน
+const QUESTIONS = [
+  {pole:'E', text:'ฉันมักเป็นฝ่ายเริ่มทักทายและเข้าไปคุยกับคนแปลกหน้าก่อน'},
+  {pole:'N', text:'ฉันรู้สึกตื่นเต้นกับสถานการณ์ที่คาดเดาไม่ได้'},
+  {pole:'T', text:'เวลาตัดสินใจ ฉันเชื่อเหตุผลและตรรกะมากกว่าความรู้สึก'},
+  {pole:'J', text:'ฉันชอบวางแผน ทำลิสต์ และกำหนดตารางไว้ล่วงหน้าอย่างชัดเจน'},
+  {pole:'I', text:'หลังอยู่ท่ามกลางผู้คนนาน ๆ ฉันต้องการเวลาอยู่เงียบ ๆ เพื่อชาร์จพลัง'},
+  {pole:'S', text:'ฉันสนใจข้อเท็จจริงที่จับต้องได้ มากกว่าทฤษฎีหรือแนวคิดนามธรรม'},
+  {pole:'F', text:'การเห็นคนอื่นเสียใจ ทำให้ฉันพลอยรู้สึกสะเทือนใจไปด้วยได้ง่าย'},
+  {pole:'P', text:'ฉันชอบทำตามที่รู้สึกในตอนนั้น มากกว่ายึดตารางที่ตายตัว'},
+  {pole:'E', text:'ฉันรู้สึกมีชีวิตชีวาเมื่อได้อยู่ในกลุ่มคนเยอะ ๆ และงานสังสรรค์'},
+  {pole:'N', text:'ฉันชอบครุ่นคิดถึงความหมายเบื้องหลังและความเป็นไปได้ในอนาคต'},
+  {pole:'F', text:'ฉันให้ความสำคัญกับความกลมเกลียวและความรู้สึกของคนรอบข้างเป็นอันดับต้น ๆ'},
+  {pole:'J', text:'ฉันชอบทำงานหนึ่งให้เสร็จก่อน แล้วค่อยเริ่มงานถัดไป'},
+];
+
+// Likert options (ซ้าย→ขวา) · w = น้ำหนักคะแนนให้ "pole ของคำถาม"
+const LIKERT = [
+  {key:'sd', cls:'c-sd', label:'ไม่เห็นด้วย\nอย่างยิ่ง', to:'opp', w:2},
+  {key:'d',  cls:'c-d',  label:'ไม่เห็นด้วย',            to:'opp', w:1},
+  {key:'a',  cls:'c-a',  label:'เห็นด้วย',               to:'pole',w:1},
+  {key:'sa', cls:'c-sa', label:'เห็นด้วย\nอย่างยิ่ง',   to:'pole',w:2},
+];
+
+const AXES = [
+  {k:'EI', a:'E', b:'I', ic:'💬', names:{E:'เปิดเผย (E)', I:'เก็บตัว (I)'}},
+  {k:'SN', a:'S', b:'N', ic:'🔭', names:{S:'ยึดความจริง (S)', N:'หยั่งรู้ (N)'}},
+  {k:'TF', a:'T', b:'F', ic:'⚖️', names:{T:'ใช้เหตุผล (T)', F:'ใช้หัวใจ (F)'}},
+  {k:'JP', a:'J', b:'P', ic:'🧭', names:{J:'วางแผน (J)', P:'ยืดหยุ่น (P)'}},
+];
+
+const TYPES = {
+  INTJ:{sym:'🦉',persona:'จอมเวทแห่งยุทธศาสตร์',arcana:'Planebreaker',body:'คุณคือผู้มองเห็นหมากทั้งกระดานก่อนใคร ทุกการเคลื่อนไหวมีแผนซ่อนอยู่ วิสัยทัศน์ของคุณทอดยาวไปไกลกว่าที่ผู้อื่นจะเข้าใจ',traits:['วิสัยทัศน์ไกล','อิสระทางความคิด','มุ่งมั่นสู่เป้าหมาย'],fortune:'ดวงดาวเผยว่า เส้นทางที่คุณวางไว้จะพาไปไกลกว่าที่คิด ขอเพียงเปิดใจให้โชคที่คาดไม่ถึงได้เข้ามาบ้าง'},
+  INTP:{sym:'🔭',persona:'นักปราชญ์แห่งความลี้ลับ',arcana:'Idea Spark',body:'จิตของคุณคือจักรวาลแห่งคำถามไม่รู้จบ คุณหลงใหลในการไขปริศนาและทฤษฎีที่ซ่อนเร้น ความจริงคือสมบัติล้ำค่าที่สุด',traits:['ช่างวิเคราะห์','อยากรู้อยากเห็น','คิดนอกกรอบ'],fortune:'ประกายความคิดในหัวคุณคือเวทมนตร์ที่แท้จริง เมื่อกล้าเปลี่ยนมันเป็นการกระทำ โลกจะสว่างขึ้นเพราะคุณ'},
+  ENTJ:{sym:'👑',persona:'ราชาแห่งบัญชาการ',arcana:'Iron Vanguard',body:'ที่ใดมีคุณ ที่นั่นมีทิศทาง คุณเกิดมาเพื่อนำทัพ เปลี่ยนความโกลาหลให้เป็นระเบียบ และพาผู้คนไปสู่ชัยชนะ',traits:['ผู้นำโดยธรรมชาติ','เด็ดขาด','มองการณ์ไกล'],fortune:'ดาวแห่งผู้นำสถิตเหนือคุณ จงนำด้วยหัวใจเท่ากับพลัง แล้วผู้คนจะก้าวตามคุณด้วยศรัทธา'},
+  ENTP:{sym:'⚡',persona:'นักโต้วาทีเจ้าเล่ห์',arcana:'Brainstorm Bandit',body:'ความคิดของคุณพุ่งพล่านดั่งสายฟ้า คุณรักการท้าทายกรอบเดิม ๆ และเห็นความเป็นไปได้ในทุกที่ที่ผู้อื่นเห็นทางตัน',traits:['ไหวพริบเฉียบ','กล้าท้าทาย','เต็มไปด้วยไอเดีย'],fortune:'ไอเดียของคุณพุ่งดั่งดาวตก จงคว้าดวงที่ใช่แล้วโลดแล่นไปให้สุด ก่อนแสงจะเลือนหาย'},
+  INFJ:{sym:'🌌',persona:'ผู้พยากรณ์แห่งจิตวิญญาณ',arcana:'Heart Lantern',body:'คุณอ่านใจผู้คนได้ราวกับอ่านหน้าหนังสือ ภายใต้ความเงียบสงบคือไฟแห่งอุดมการณ์ที่ปรารถนาจะเปลี่ยนโลกให้ดีขึ้น',traits:['เข้าใจลึกซึ้ง','มีอุดมการณ์','สร้างแรงบันดาลใจ'],fortune:'แสงในใจคุณส่องทางให้คนมากมาย อย่าลืมเติมเชื้อไฟให้ตัวเอง ตะเกียงจะได้ไม่มีวันมอด'},
+  INFP:{sym:'🌷',persona:'กวีแห่งความฝัน',arcana:'Dreamweaver',body:'หัวใจของคุณคือบทกวีที่ยังเขียนไม่จบ คุณเชื่อในความดีงาม ความจริงใจ และโลกที่สวยกว่านี้ ความรู้สึกคือเข็มทิศของคุณ',traits:['จิตใจงดงาม','สร้างสรรค์','ซื่อตรงต่อคุณค่า'],fortune:'ความฝันที่คุณถักทออยู่ไม่ใช่ภาพลวง แต่คือเมล็ดพันธุ์ที่ดวงดาวรอวันให้เบ่งบาน'},
+  ENFJ:{sym:'🌟',persona:'ผู้นำทางแห่งแสง',arcana:'Soul Beacon',body:'คุณคือแสงอุ่นที่ผู้คนโหยหา คุณมองเห็นศักยภาพในตัวทุกคนและปรารถนาจะพาพวกเขาไปให้ถึงฝัน เสน่ห์ของคุณเชื่อมใจคนเข้าหากัน',traits:['โน้มน้าวใจ','เห็นอกเห็นใจ','สร้างทีมได้'],fortune:'คุณคือประภาคารที่นำทางหัวใจผู้คน จงส่องแสงให้ตัวเองอบอุ่นด้วย พอ ๆ กับที่มอบให้ผู้อื่น'},
+  ENFP:{sym:'🎆',persona:'นักเวทแห่งอิสระ',arcana:'Joyflare',body:'คุณคือประกายไฟแห่งความสนุกและแรงบันดาลใจ พลังบวกของคุณแพร่กระจายไปทั่ว คุณรักผู้คน รักการผจญภัย และความเป็นไปได้อันไร้ขีดจำกัด',traits:['กระตือรือร้น','จินตนาการล้ำเลิศ','อบอุ่นเป็นมิตร'],fortune:'ประกายไฟในตัวคุณจุดรอยยิ้มให้ทั้งโลก จงเลือกเปลวหนึ่งให้ลุกโชน แล้วมันจะส่องได้ไกลเกินฝัน'},
+  ISTJ:{sym:'🛡️',persona:'ผู้พิทักษ์กฎเกณฑ์',arcana:'Ruleforge',body:'คุณคือเสาหลักที่ไม่มีวันสั่นคลอน คำพูดของคุณคือสัญญา หน้าที่คือเกียรติ ความน่าเชื่อถือคือรากฐานที่ผู้อื่นพึ่งพิง',traits:['น่าเชื่อถือ','มีระเบียบ','รับผิดชอบสูง'],fortune:'ความหนักแน่นของคุณคือรากฐานที่ผู้คนพึ่งพิง จงโอนเอนตามลมบ้าง แล้วคุณจะยิ่งมั่นคงกว่าเดิม'},
+  ISFJ:{sym:'🕊️',persona:'ผู้ปกป้องอันอบอุ่น',arcana:'Warmshield',body:'คุณคอยดูแลผู้คนอย่างเงียบ ๆ โดยไม่หวังคำชม ความอ่อนโยนและความใส่ใจคือที่พักพิงของหัวใจหลายดวง',traits:['ใส่ใจผู้อื่น','ภักดี','อดทนอ่อนโยน'],fortune:'หัวใจที่คอยปกป้องผู้อื่น สมควรได้รับการโอบกอดบ้าง จงกล้าเอ่ยขอในสิ่งที่ใจคุณต้องการ'},
+  ESTJ:{sym:'🏛️',persona:'ผู้บัญชาการระเบียบ',arcana:'Task Titan',body:'คุณเปลี่ยนแผนให้เป็นจริงได้เสมอ ความเด็ดขาดและความรับผิดชอบทำให้คุณเป็นผู้จัดการที่ทุกทีมต้องการ',traits:['จัดการเก่ง','ตรงไปตรงมา','ลงมือจริง'],fortune:'คุณเปลี่ยนความวุ่นวายให้เป็นระเบียบได้เสมอ จงรับฟังก่อนออกคำสั่ง แล้วผู้คนจะเดินตามด้วยใจ'},
+  ESFJ:{sym:'🤝',persona:'ทูตแห่งไมตรี',arcana:'Kindheart Captain',body:'คุณคือกาวใจที่ยึดผู้คนไว้ด้วยกัน คุณจดจำรายละเอียดเล็ก ๆ ของทุกคนและทำให้ทุกคนรู้สึกมีค่า',traits:['ใจกว้าง','สร้างบรรยากาศดี','ใส่ใจรายละเอียด'],fortune:'น้ำใจของคุณคือกาวที่ยึดผู้คนไว้ด้วยกัน อย่าลืมแบ่งความอบอุ่นนั้นคืนให้ตัวเองบ้าง'},
+  ISTP:{sym:'🔧',persona:'ช่างเวทผู้เงียบงัน',arcana:'Gearstrike',body:'มือของคุณแก้ได้ทุกปัญหา สมองสงบนิ่งยามวิกฤต คุณเรียนรู้จากการลงมือทำ และหลงใหลในกลไกของสรรพสิ่ง',traits:['แก้ปัญหาเก่ง','ใจเย็น','ลงมือปฏิบัติ'],fortune:'สองมือของคุณซ่อมได้ทุกสิ่ง จงอย่าเก็บฝีมือไว้ในเงามืด เพราะโลกกำลังรอเห็นเวทมนตร์ของคุณ'},
+  ISFP:{sym:'🎨',persona:'ศิลปินแห่งพงไพร',arcana:'Wanderbrush',body:'คุณใช้ชีวิตผ่านความรู้สึกและความงาม มองโลกด้วยสายตาศิลปิน อ่อนโยนต่อผู้อื่นและซื่อตรงต่อตัวเอง เสรีภาพคือลมหายใจ',traits:['อ่อนไหวต่อความงาม','ใจดี','รักอิสระ'],fortune:'ความงามที่คุณมองเห็นคือของขวัญ จงกล้าเผยมันออกมา เพราะศิลปะที่ซ่อนไว้ไม่มีใครได้ชม'},
+  ESTP:{sym:'🏄',persona:'นักผจญภัยไร้พรมแดน',arcana:'Rushclaw',body:'คุณใช้ชีวิตอยู่กับปัจจุบันอย่างเต็มที่ กล้าเสี่ยง กล้าลุย และรับมือกับทุกสถานการณ์เฉพาะหน้าได้อย่างมีชั้นเชิง',traits:['กล้าลงมือ','ปรับตัวไว','มีเสน่ห์'],fortune:'โชคเข้าข้างผู้กล้าเสมอ แต่ดวงดาวกระซิบว่า หยุดคิดสักครู่ก่อนพุ่งไป คือปัญญาที่ทำให้คุณไร้เทียมทาน'},
+  ESFP:{sym:'🎤',persona:'ดาวเด่นแห่งเวที',arcana:'Starpop',body:'คุณคือแสงสีและเสียงหัวเราะที่ทำให้ทุกที่มีชีวิตชีวา คุณมอบความสุขให้ผู้คนโดยสัญชาตญาณ และใช้ชีวิตทุกวินาทีอย่างเต็มที่',traits:['มีชีวิตชีวา','เข้ากับคนง่าย','สร้างสีสัน'],fortune:'คุณคือแสงสีที่ทำให้ทุกที่มีชีวิต จงจำไว้ว่าคุณเปล่งประกายได้แม้ในความเงียบ ไม่ใช่แค่บนเวที'},
+};
+
+// ลักษณะงานที่เหมาะกับแต่ละ type (สไตล์การทำงาน + ตัวอย่างสายงาน)
+const CAREER = {
+  INTJ:'เหมาะกับงานที่ได้วางแผนระยะยาว คิดอย่างเป็นระบบ และมีอิสระในการทำงาน เช่น งานวางกลยุทธ์ นักวิเคราะห์ ที่ปรึกษา หรือการเป็นเจ้าของกิจการที่มีวิสัยทัศน์',
+  INTP:'เหมาะกับงานที่ได้ใช้ความคิด วิเคราะห์ และแก้ปัญหาเชิงลึก เช่น นักวิจัย โปรแกรมเมอร์ นักวิทยาศาสตร์ข้อมูล หรือนักออกแบบระบบ',
+  ENTJ:'เหมาะกับงานที่ได้นำทีม ตัดสินใจ และผลักดันเป้าหมายใหญ่ให้สำเร็จ เช่น ผู้บริหาร ผู้จัดการโครงการ ที่ปรึกษาธุรกิจ หรือผู้ก่อตั้งกิจการ',
+  ENTP:'เหมาะกับงานที่ได้คิดไอเดียใหม่ ท้าทายกรอบเดิม และโน้มน้าวผู้คน เช่น งานครีเอทีฟ นักการตลาด ผู้พัฒนาสินค้า หรือผู้ประกอบการ',
+  INFJ:'เหมาะกับงานที่ได้เข้าใจผู้คนและสร้างสิ่งที่มีความหมาย เช่น นักจิตวิทยา ที่ปรึกษา นักเขียน หรืองานพัฒนาคนและสังคม',
+  INFP:'เหมาะกับงานที่ได้ใช้ความคิดสร้างสรรค์และยึดตามคุณค่าในใจ เช่น นักเขียน ศิลปิน นักออกแบบ หรืองานสร้างคอนเทนต์',
+  ENFJ:'เหมาะกับงานที่ได้สร้างแรงบันดาลใจและดูแลผู้คน เช่น ผู้นำทีม โค้ช ครู หรืองานด้านทรัพยากรบุคคล (HR) และงานสื่อสารองค์กร',
+  ENFP:'เหมาะกับงานที่ได้พบผู้คน คิดสร้างสรรค์ และมีอิสระ เช่น นักการตลาด งานสร้างคอนเทนต์ นักประชาสัมพันธ์ หรือพิธีกร',
+  ISTJ:'เหมาะกับงานที่มีระบบชัดเจนและต้องอาศัยความน่าเชื่อถือ เช่น นักบัญชี ผู้ตรวจสอบ งานด้านเอกสาร งานด้านกฎหมาย และผู้ดูแลระบบงาน',
+  ISFJ:'เหมาะกับงานที่ได้ดูแลผู้คนและใส่ใจรายละเอียด เช่น พยาบาล งานบริการดูแลลูกค้า ครู งานสนับสนุนและธุรการ',
+  ESTJ:'เหมาะกับงานที่ได้จัดการ วางระบบ และคุมงานให้สำเร็จ เช่น ผู้จัดการ หัวหน้าฝ่ายปฏิบัติการ งานบริหารโครงการ หรืองานโลจิสติกส์',
+  ESFJ:'เหมาะกับงานที่ได้ประสานงานกับผู้คนและสร้างบรรยากาศที่ดี เช่น งานทรัพยากรบุคคล (HR) งานลูกค้าสัมพันธ์ (Customer relations) งานจัดอีเวนต์ หรือผู้ประสานงานและต้อนรับ',
+  ISTP:'เหมาะกับงานที่ได้ลงมือทำและแก้ปัญหาเฉพาะหน้า เช่น วิศวกร ช่างเทคนิค นักพัฒนา หรืองานสายปฏิบัติที่ต้องแก้ระบบ',
+  ISFP:'เหมาะกับงานที่ได้ใช้ความงามและมีอิสระ เช่น ศิลปิน นักออกแบบ ช่างภาพ หรืองานสายครีเอทีฟ และแฟชั่น',
+  ESTP:'เหมาะกับงานที่ได้ลุย เคลื่อนไหว และตัดสินใจอย่างรวดเร็ว เช่น นักขาย ผู้ประกอบการ งานภาคสนาม หรือนักเจรจาและนักลงทุน',
+  ESFP:'เหมาะกับงานที่ได้อยู่หน้าผู้คน สร้างสีสัน และเต็มไปด้วยพลัง เช่น พิธีกร อินฟลูเอนเซอร์ งานจัดอีเวนต์ งานขายและการตลาดเชิงกิจกรรม',
+};
+
+/* ==================== ENGINE ==================== */
+const APP = (function(){
+  let idx=0, scores={}, locked=false, last=null, hist=[];
+  const reset0=()=>({E:0,I:0,S:0,N:0,T:0,F:0,J:0,P:0});
+  const $=id=>document.getElementById(id);
+
+  function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));$(id).classList.add('active');window.scrollTo(0,0);}
+
+  function renderQ(){
+    const Q=QUESTIONS[idx];locked=false;
+    $('qCounter').textContent=`ไพ่ใบที่ ${idx+1} / ${QUESTIONS.length}`;
+    $('pbar').style.width=((idx)/QUESTIONS.length*100)+'%';
+    const pc=POLECARD[Q.pole];
+    $('tarotSlot').innerHTML=tarotCard(pc.name, pc.motif, pc.c, 190, pc.art);
+    $('tarotSlot').dataset.pole=pc.art||'';
+    $('tarotSlot').style.animation='none';void $('tarotSlot').offsetWidth;$('tarotSlot').style.animation='';
+    $('qText').textContent='“'+Q.text+'”';
+    const lk=$('likert');lk.innerHTML='';
+    LIKERT.forEach((o,i)=>{
+      const el=document.createElement('div');el.className='lk '+o.cls;
+      el.innerHTML=`<div class="ic">${LKIC[o.key]}</div><div class="lbl">${o.label.replace(/\n/g,'<br>')}</div>`;
+      el.addEventListener('click',()=>answer(el,o));
+      lk.appendChild(el);
+    });
+  }
+
+  function answer(el,o){
+    if(locked)return;locked=true;
+    const Q=QUESTIONS[idx];
+    const target = o.to==='pole' ? Q.pole : OPP[Q.pole];
+    scores[target]+=o.w;
+    hist.push(o.w * (o.to==='pole'?1:-1));
+    el.classList.add('pick');
+    $('pbar').style.width=((idx+1)/QUESTIONS.length*100)+'%';
+    setTimeout(()=>{idx++;if(idx<QUESTIONS.length){renderQ();}else{finish();}},430);
+  }
+
+  function computeType(){
+    return (scores.E>=scores.I?'E':'I')+(scores.S>=scores.N?'S':'N')+(scores.T>=scores.F?'T':'F')+(scores.J>=scores.P?'J':'P');
+  }
+
+  function finish(){
+    const t=computeType();last={t,d:TYPES[t]};
+    new Image().src=`img/type-${t}.png`; // prefetch hero card during the loading screen
+    $('revealTxt').innerHTML=`ไพ่กำลังเผยด้าน <b>${last.d.persona}</b> ในตัวคุณ…`;
+    go('s-loading');
+    setTimeout(showResult,2400);
+  }
+
+  function pct(a,b){const s=a+b;return s?Math.round(a/s*100):50;}
+
+  function showResult(){
+    const {t,d}=last;
+    $('resHead').innerHTML=`<div class="pre">✦ พลังหลักของคุณคือ ✦</div>
+      <div class="thname">${d.sym} ${d.persona}</div>`;
+    // hero character card (full self-contained art with frame + name baked in).
+    // Falls back to the 4-pole fan if the PNG is missing.
+    $('resFan').className='result-hero';
+    $('resFan').innerHTML=`<img src="img/type-${t}.png" alt="${d.arcana}" onerror="APP.heroFallback()">`;
+    $('resDesc').textContent=d.body;
+    // bars
+    $('resBars').innerHTML=AXES.map(ax=>{
+      const win = scores[ax.a]>=scores[ax.b]?ax.a:ax.b;
+      const p = pct(Math.max(scores[ax.a],scores[ax.b]), Math.min(scores[ax.a],scores[ax.b]));
+      const pcard=POLECARD[win];
+      return `<div class="brow"><div class="bi">${ax.ic}</div>
+        <div class="btrack"><div class="bfill" data-w="${p}" style="background:linear-gradient(90deg,${pcard.c},#e9c973)"></div>
+        <div class="blbl">${ax.names[win]}</div></div>
+        <div class="bpct">${p}%</div></div>`;
+    }).join('');
+    // full panel
+    $('fullInner').innerHTML=`<div class="traits">${d.traits.map(x=>`<span class="trait">${x}</span>`).join('')}</div>
+      <div class="career"><div class="lbl">✦ งานที่เหมาะกับคุณ</div><div class="ctxt">${CAREER[t]||''}</div></div>
+      <div class="fortune"><div class="lbl">✦ คำทำนายจากดวงดาว</div><div class="txt">“${d.fortune}”</div></div>`;
+    $('fullPanel').classList.remove('open');$('fullBtn').textContent='📜 ดูคำทำนายแบบเต็ม';
+    go('s-result');
+    setTimeout(()=>document.querySelectorAll('#resBars .bfill').forEach(f=>f.style.width=f.dataset.w+'%'),300);
+  }
+
+  return {
+    go,
+    heroFallback(){ if(!last)return; const {t}=last;
+      $('resFan').className='fan';
+      const letters=t.split(''); let maxGap=-1,hiIdx=0;
+      AXES.forEach((ax,i)=>{const g=Math.abs(scores[ax.a]-scores[ax.b]);if(g>maxGap){maxGap=g;hiIdx=i;}});
+      $('resFan').innerHTML=letters.map((L,i)=>{const pc=POLECARD[L];
+        return `<div class="fc p${i} ${i===hiIdx?'hi':''}">${tarotCard(pc.name,pc.motif,pc.c,82,pc.art)}</div>`;}).join('');},
+    refreshCard(){const Q=QUESTIONS[idx];if(!Q)return;const pc=POLECARD[Q.pole];
+      $('tarotSlot').innerHTML=tarotCard(pc.name,pc.motif,pc.c,190,pc.art);
+      $('tarotSlot').dataset.pole=pc.art||'';},
+    start(){idx=0;scores=reset0();hist=[];renderQ();go('s-quiz');},
+    back(){ if(idx===0){go('s-story');return;}
+      idx--; const last=hist.pop();
+      // ถอยคะแนน: หา target ที่บวกไปแล้วจากคำถามก่อนหน้า
+      const Q=QUESTIONS[idx];const target=last>0?Q.pole:OPP[Q.pole];scores[target]-=Math.abs(last);
+      renderQ(); $('pbar').style.width=(idx/QUESTIONS.length*100)+'%';
+    },
+    reset(){idx=0;scores=reset0();hist=[];go('s-welcome');},
+    toggleFull(){const p=$('fullPanel');p.classList.toggle('open');
+      $('fullBtn').textContent=p.classList.contains('open')?'▲ ซ่อนคำทำนาย':'📜 ดูคำทำนายแบบเต็ม';},
+    share(){ if(!last)return;
+      const url=location.href.split('#')[0].split('?')[0];
+      const txt=`🔮 Mystic Type Quest บอกว่าฉันคือ...\n${last.d.sym} ${last.d.persona} (${last.t} · ${last.d.arcana})\n“${last.d.fortune}”\n\nมาเปิดไพ่ค้นหาตัวตนของคุณกัน! ✦`;
+      // มือถือ: เด้ง share sheet (LINE/FB/Messenger); เดสก์ท็อป: คัดลอกข้อความ+ลิงก์
+      if(navigator.share){
+        navigator.share({title:'Mystic Type Quest', text:txt, url}).catch(()=>{});
+      }else{
+        (navigator.clipboard?navigator.clipboard.writeText(txt+'\n'+url):Promise.reject())
+          .then(()=>toast('↗ คัดลอกผลลัพธ์ + ลิงก์แล้ว นำไปแชร์ได้เลย')).catch(()=>toast('คัดลอกไม่สำเร็จ ลองใหม่'));
+      }
+    }
+  };
+})();
+
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');
+  clearTimeout(window.__t);window.__t=setTimeout(()=>t.classList.remove('show'),2500);}
+
+/* ===== art slot: show the PNG if it loads, otherwise keep the SVG fallback ===== */
+function artSlot(src, svg, imgCls){
+  return `<span class="art-slot"><img class="${imgCls}" src="${src}" alt="" `
+    + `onerror="this.remove()" `
+    + `onload="var s=this.parentNode.querySelector('.svg-fb'); if(s) s.style.display='none';">`
+    + `<span class="svg-fb">${svg}</span></span>`;
+}
+/* preload an optional image; run cb(true) if it exists, cb(false) if missing */
+function tryImg(src, cb){const im=new Image();im.onload=()=>cb(true);im.onerror=()=>cb(false);im.src=src;}
+
+/* init art + stars */
+document.getElementById('orbScene').innerHTML   = artSlot('img/crystal-ball.png', SVG.orb, 'orb-img');
+document.getElementById('mascotPoint').innerHTML= artSlot('img/witch-point.png', SVG.witch('point'),'char-img');
+document.getElementById('mascotHappy').innerHTML= artSlot('img/witch-happy.png', SVG.witch('happy'),'char-img');
+document.getElementById('loadCard').innerHTML   = artSlot('img/card-back.png', tarotCard('', MOTIF.moon, '#5b6fd0', 150), 'load-card-img');
+
+/* preload card illustrations; re-render current quiz card once its art is confirmed */
+Object.values(POLECARD).forEach(pc=>{ if(pc.art) tryImg(pc.art, ok=>{
+  if(ok){ CARD_ART.add(pc.art);
+    const slot=document.getElementById('tarotSlot');
+    if(slot && slot.dataset.pole===pc.art) APP.refreshCard();
+  }});});
+
+/* optional photo background */
+tryImg('img/bg-room.png', ok=>{ if(ok){const b=document.getElementById('bgPhoto');
+  b.style.backgroundImage="url('img/bg-room.png')"; b.classList.add('on');}});
+
+/* optional logo image (falls back to the styled text logo) */
+tryImg('img/logo.png', ok=>{ if(ok){
+  document.getElementById('logoText').style.display='none';
+  document.getElementById('logoSlot').innerHTML='<img class="logo-img" src="img/logo.png" alt="Mystic Type Quest">';
+}});
+
+(function(){let h='';for(let i=0;i<64;i++){const s=Math.random()*2+1;
+  h+=`<i style="left:${Math.random()*100}%;top:${Math.random()*100}%;width:${s}px;height:${s}px;animation-delay:${Math.random()*4}s"></i>`;}
+  document.getElementById('stars').innerHTML=h;})();
+</script>
+</body>
+</html>
